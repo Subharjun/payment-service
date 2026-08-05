@@ -57,4 +57,8 @@ ENV JAVA_TOOL_OPTIONS="\
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
     CMD curl -fsS http://localhost:8080/actuator/health || exit 1
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# NOT `java -jar app.jar`. Layered extraction produces an exploded directory
+# layout (dependencies/, spring-boot-loader/, application/) with no jar file to
+# run — the whole point is that each layer is a separate, cacheable Docker layer.
+# The manifest's Main-Class is what stitches them back together at runtime.
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

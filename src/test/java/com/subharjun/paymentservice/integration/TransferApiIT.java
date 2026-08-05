@@ -163,8 +163,7 @@ class TransferApiIT extends AbstractIntegrationTest {
     @DisplayName("this service refuses to guess an exchange rate")
     void rejectsCurrencyMismatch() throws Exception {
         Account inr = givenAccount("ACC000000001", 500_000L);
-        Account usd = accountRepository.saveAndFlush(
-                com.subharjun.paymentservice.domain.Account.open("ACC000000002", "Dollar Owner", "USD", 100_000L));
+        Account usd = accountRepository.saveAndFlush(Account.open("ACC000000002", "Dollar Owner", "USD", 100_000L));
 
         transfer("key-fx", new TransferRequest(inr.getId(), usd.getId(), new BigDecimal("10.00"), "INR"))
                 .andExpect(status().isUnprocessableContent())

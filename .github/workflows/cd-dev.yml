@@ -14,10 +14,6 @@ concurrency:
   group: deploy-dev
   cancel-in-progress: false
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
-
 permissions:
   contents: read
   packages: write
@@ -27,8 +23,7 @@ jobs:
     name: Build and publish image
     runs-on: ubuntu-latest
     outputs:
-      image: ${{ steps.meta.outputs.tags }}
-      digest: ${{ steps.push.outputs.digest }}
+      image: ${{ steps.image.outputs.ref }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,27 +44,32 @@ jobs:
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Derive image tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=dev-latest
-            type=sha,prefix=dev-,format=short
+      # Container registries reject uppercase repository names, and GitHub
+      # usernames may contain capitals — so lowercase it explicitly.
+      #
+      # Emitted as a SINGLE-LINE output on purpose. docker/metadata-action
+      # returns its tags newline-separated, and interpolating a multi-line
+      # value into a shell command splits it across lines, which the shell
+      # then tries to execute as a second command.
+      - name: Compute image reference
+        id: image
+        run: |
+          REPO_LC="${GITHUB_REPOSITORY,,}"
+          echo "repo=$REPO_LC"                              >> "$GITHUB_OUTPUT"
+          echo "ref=ghcr.io/$REPO_LC:dev-${GITHUB_SHA::7}"  >> "$GITHUB_OUTPUT"
 
       - name: Build and push
-        id: push
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ steps.image.outputs.ref }}
+            ghcr.io/${{ steps.image.outputs.repo }}:dev-latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -79,32 +79,28 @@ jobs:
     needs: build-and-publish
     environment:
       name: dev
-      url: https://payments-dev.example.internal
+    env:
+      IMAGE: ${{ needs.build-and-publish.outputs.image }}
     steps:
       - name: Deploy
         run: |
-          echo "Deploying ${{ needs.build-and-publish.outputs.image }} to DEV"
-          # ── Replace with your platform's deploy command. In a real project
-          # ── this is one of:
-          #
-          #   kubectl set image deployment/payment-service \
-          #     payment-service=${{ needs.build-and-publish.outputs.image }} -n dev
-          #   kubectl rollout status deployment/payment-service -n dev --timeout=5m
-          #
-          #   helm upgrade --install payment-service ./charts/payment-service \
-          #     --namespace dev --set image.tag=${{ github.sha }} --wait
-          #
-          #   aws ecs update-service --cluster dev --service payment-service \
-          #     --force-new-deployment
-          #
-          # Flyway runs on application startup, so schema migration happens as
-          # part of the rollout. For large tables you would instead run
-          # migrations as a separate pre-deploy job to avoid a slow startup
-          # tripping the readiness probe.
-          echo "Deployment step is a placeholder — no DEV cluster is wired up yet."
+          echo "Deploying image: $IMAGE"
+          echo ""
+          echo "No DEV cluster is wired up to this project yet, so this step is"
+          echo "a placeholder. On a real project it would be one of:"
+          echo ""
+          echo "  kubectl set image deployment/payment-service payment-service=\$IMAGE -n dev"
+          echo "  kubectl rollout status deployment/payment-service -n dev --timeout=5m"
+          echo ""
+          echo "  helm upgrade --install payment-service ./charts/payment-service \\"
+          echo "    --namespace dev --set image.tag=\${GITHUB_SHA::7} --wait"
+          echo ""
+          echo "Flyway runs on application startup, so schema migration happens as part"
+          echo "of the rollout. For large tables you would instead run migrations as a"
+          echo "separate pre-deploy job, so a slow startup does not trip the readiness probe."
 
       - name: Post-deploy smoke test
         run: |
-          echo "Would curl https://payments-dev.example.internal/actuator/health"
-          # curl -fsS --retry 10 --retry-delay 6 --retry-all-errors \
-          #   https://payments-dev.example.internal/actuator/health | grep '"status":"UP"'
+          echo "Would verify the deployed service reports UP:"
+          echo "  curl -fsS --retry 10 --retry-delay 6 --retry-all-errors \\"
+          echo "    https://payments-dev.example.internal/actuator/health"
