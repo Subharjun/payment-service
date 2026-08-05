@@ -1,0 +1,39 @@
+# Production. Every secret comes from the environment; there are no defaults on purpose,
+# so a missing secret crashes the pod at startup instead of silently running insecure.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  jpa:
+    show-sql: false
+
+payments:
+  security:
+    api-user:
+      username: ${API_USERNAME}
+      password: ${API_PASSWORD}
+    ops-user:
+      username: ${OPS_USERNAME}
+      password: ${OPS_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  # Structured JSON so log aggregators (Datadog, Splunk, ELK) can index fields
+  # instead of regex-scraping plain text.
+  structured:
+    format:
+      console: ecs
+  level:
+    root: WARN
+    com.subharjun.paymentservice: INFO

@@ -1,0 +1,73 @@
+name: User Story
+description: A unit of business value, sized to fit inside one sprint.
+title: "PAY-XXX: "
+labels: ["type:story", "status:backlog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A story describes an outcome for a user, not a technical task.
+        "Add a column to the accounts table" is not a story — it is part of one.
+
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: The classic three-part form. It forces you to name who benefits and why.
+      value: |
+        **As a** <role>
+        **I want** <capability>
+        **So that** <business value>
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: >
+        Written before any code. These become your test method names, and they are
+        what QA and the product owner will verify against. If you cannot write
+        them, the story is not ready to start.
+      value: |
+        - [ ] Given <context>, when <action>, then <outcome>
+        - [ ] Given <context>, when <action>, then <outcome>
+        - [ ] Errors return the correct HTTP status and a stable `errorCode`
+    validations:
+      required: true
+
+  - type: dropdown
+    id: story-points
+    attributes:
+      label: Story points
+      description: >
+        Relative effort and uncertainty, not hours. If it is a 13, it is too big —
+        split it before pulling it into a sprint.
+      options: ["1", "2", "3", "5", "8", "13"]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P1 - Critical", "P2 - High", "P3 - Medium", "P4 - Low"]
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical-notes
+    attributes:
+      label: Technical notes
+      description: Affected components, migrations required, API contract changes.
+
+  - type: checkboxes
+    id: definition-of-ready
+    attributes:
+      label: Definition of Ready
+      description: A story is not pulled into a sprint until all of these are true.
+      options:
+        - label: Acceptance criteria are written and unambiguous
+        - label: Dependencies are identified and unblocked
+        - label: Estimated by the team
+        - label: No open questions for the product owner

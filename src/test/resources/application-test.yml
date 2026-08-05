@@ -1,0 +1,22 @@
+# Test-only credentials. Testcontainers supplies the datasource via @ServiceConnection.
+payments:
+  security:
+    api-user:
+      username: test-api
+      password: test-password
+    ops-user:
+      username: test-ops
+      password: test-password
+
+spring:
+  jpa:
+    show-sql: false
+  flyway:
+    clean-disabled: false
+
+logging:
+  level:
+    root: WARN
+    com.subharjun.paymentservice: INFO
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN

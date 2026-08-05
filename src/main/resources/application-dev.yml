@@ -1,0 +1,31 @@
+# Local development only. These credentials are intentionally weak and public —
+# they must never appear in any deployed environment.
+payments:
+  security:
+    api-user:
+      username: ${API_USERNAME:payments-api}
+      password: ${API_PASSWORD:dev-password}
+    ops-user:
+      username: ${OPS_USERNAME:payments-ops}
+      password: ${OPS_PASSWORD:dev-password}
+
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"     # everything on, for local debugging
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.subharjun.paymentservice: DEBUG
+    org.hibernate.SQL: DEBUG

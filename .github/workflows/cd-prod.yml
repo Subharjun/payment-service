@@ -1,0 +1,130 @@
+name: CD — Release to PRODUCTION
+
+# Production is never deployed automatically on merge.
+# It requires a human to click Approve on the `production` GitHub Environment,
+# which is the change-control gate every regulated organisation needs.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g. 0.2.0)'
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+permissions:
+  contents: write     # needed to create the GitHub Release / tag
+  packages: write
+
+jobs:
+  verify:
+    name: Verify release candidate
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0     # full history so release notes can diff against the last tag
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: temurin
+          cache: maven
+
+      - name: Full verification
+        run: ./mvnw -B verify
+
+      - name: Resolve version from the POM
+        id: version
+        run: |
+          VERSION=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout | tail -1)
+          VERSION="${VERSION%-SNAPSHOT}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing version $VERSION"
+
+  publish:
+    name: Publish release image
+    runs-on: ubuntu-latest
+    needs: verify
+    outputs:
+      image: ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push release image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.verify.outputs.version }}
+            ${{ env.REGISTRY }}/${{ github.repository }}:latest
+          cache-from: type=gha
+
+  deploy-production:
+    name: Deploy to PRODUCTION
+    runs-on: ubuntu-latest
+    needs: [verify, publish]
+    # This is the approval gate. Configure required reviewers on the
+    # `production` environment in repo Settings → Environments, and the job
+    # will pause here until someone with authority approves it.
+    environment:
+      name: production
+      url: https://payments.example.com
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Deploy
+        run: |
+          echo "Deploying version ${{ needs.verify.outputs.version }} to PRODUCTION"
+          # A production rollout should be progressive, not all-at-once:
+          #
+          #   kubectl set image deployment/payment-service \
+          #     payment-service=${{ needs.publish.outputs.image }} -n production
+          #   kubectl rollout status deployment/payment-service -n production --timeout=10m
+          #
+          # `rollout status` is what makes this safe — it blocks until the new
+          # pods pass their readiness probes, and the job fails (leaving the old
+          # version serving traffic) if they never do.
+          echo "Deployment step is a placeholder — no production cluster is wired up yet."
+
+      - name: Verify production health
+        run: |
+          echo "Would verify https://payments.example.com/actuator/health"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.verify.outputs.version }}
+          name: Release v${{ needs.verify.outputs.version }}
+          generate_release_notes: true
+
+  rollback-instructions:
+    name: Rollback runbook
+    runs-on: ubuntu-latest
+    needs: deploy-production
+    if: failure()
+    steps:
+      - name: How to roll back
+        run: |
+          echo "::error::Production deploy failed. See docs/RUNBOOK.md"
+          echo "kubectl rollout undo deployment/payment-service -n production"
+          echo "Then confirm health and post in the incident channel."

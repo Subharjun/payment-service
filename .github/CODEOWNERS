@@ -1,0 +1,26 @@
+# CODEOWNERS — who must review what.
+#
+# GitHub automatically requests a review from the matching owner on every PR
+# that touches these paths. Combined with "require review from Code Owners" in
+# branch protection, it means nobody can quietly change the sensitive parts of
+# the system alone.
+#
+# The last matching pattern wins.
+
+# Default owner for everything.
+*                                   @Subharjun
+
+# Money movement and the ledger. On a real team this would be the senior
+# engineers or the payments domain team — a mistake here has a rupee value.
+/src/main/java/**/service/          @Subharjun
+/src/main/java/**/domain/           @Subharjun
+
+# Schema changes are irreversible in production. Always a second pair of eyes.
+/src/main/resources/db/migration/   @Subharjun
+
+# Security configuration.
+/src/main/java/**/config/SecurityConfig.java   @Subharjun
+
+# Pipeline and deployment definitions.
+/.github/workflows/                 @Subharjun
+/Dockerfile                         @Subharjun

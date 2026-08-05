@@ -1,0 +1,38 @@
+name: Technical Debt / Chore
+description: Refactoring, upgrades, tooling, or infrastructure work.
+title: "PAY-XXX: "
+labels: ["type:tech-debt", "status:backlog"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current situation
+      description: What exists today, and what does it cost the team?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+
+  - type: textarea
+    id: risk-of-inaction
+    attributes:
+      label: Risk of not doing this
+      description: >
+        The honest argument for prioritising it. "Our Spring version stops
+        receiving security patches in November" gets scheduled; "the code is
+        ugly" does not.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: story-points
+    attributes:
+      label: Story points
+      options: ["1", "2", "3", "5", "8", "13"]
+    validations:
+      required: true

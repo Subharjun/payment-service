@@ -1,0 +1,70 @@
+name: Bug Report
+description: Something in a deployed environment is behaving incorrectly.
+title: "PAY-XXX: "
+labels: ["type:bug", "status:backlog"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: >
+        Severity is about impact, not urgency. A Sev-1 pages someone at 3am;
+        a Sev-4 waits for the next sprint.
+      options:
+        - "Sev1 - Production down / money at risk"
+        - "Sev2 - Major feature broken, no workaround"
+        - "Sev3 - Feature broken, workaround exists"
+        - "Sev4 - Minor / cosmetic"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options: ["Production", "UAT", "DEV", "Local"]
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: Expected vs actual
+      value: |
+        **Expected:**
+        **Actual:**
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Numbered and precise. A bug nobody can reproduce cannot be fixed or verified.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: correlation-id
+    attributes:
+      label: Correlation ID
+      description: >
+        The `X-Correlation-Id` from the failing response. This is the single
+        fastest route from a customer complaint to the exact log line.
+      placeholder: "e.g. 7f3a9c21-..."
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / stack trace
+      render: shell
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Customer impact
+      description: How many users, and is money affected?
